@@ -1,6 +1,6 @@
 ### Register
 
-POST medrelief-production.up.railway.app/register
+POST https://medrelief-production.up.railway.app/register
 Content-Type: application/json
 
 {
@@ -15,7 +15,7 @@ Content-Type: application/json
 
 ### Login
 
-POST medrelief-production.up.railway.app/login
+POST https://medrelief-production.up.railway.app/login
 Content-Type: application/json
 
 {

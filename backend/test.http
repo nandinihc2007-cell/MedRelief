@@ -1,5 +1,5 @@
 ### Register
-POST medrelief-production.up.railway.app/register
+POST https://medrelief-production.up.railway.app/register
 Content-Type: application/json
 
 {
@@ -12,7 +12,7 @@ Content-Type: application/json
 ###
 
 ### Login
-POST medrelief-production.up.railway.app/login
+POST https://medrelief-production.up.railway.app/login
 Content-Type: application/json
 
 {
@@ -22,7 +22,7 @@ Content-Type: application/json
 ###
 
 ### Equipment
-POST medrelief-production.up.railway.app/equipment
+POST https://medrelief-production.up.railway.app/equipment
 Content-Type: application/json
 
 {
@@ -35,7 +35,7 @@ Content-Type: application/json
 ###
 
 ###Donation
-POST medrelief-production.up.railway.app/donation
+POST https://medrelief-production.up.railway.app/donation
 Content-Type: application/json
 
 {
@@ -46,8 +46,8 @@ Content-Type: application/json
 ###
 
 ###Get Donations
-GET medrelief-production.up.railway.app/donations
+GET https://medrelief-production.up.railway.app/donations
 ###
 
 ###Approve Request
-PUT medrelief-production.up.railway.app/approve/1
+PUT https://medrelief-production.up.railway.app/approve/1

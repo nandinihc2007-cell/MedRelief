@@ -379,7 +379,7 @@ const [showReset, setShowReset] = useState(false)
   setLoading(true)
         if (isRegister) {
       try {
-        const response = await fetch("medrelief-production.up.railway.app/register", {
+        const response = await fetch("https://medrelief-production.up.railway.app/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -411,7 +411,7 @@ const [showReset, setShowReset] = useState(false)
       }
     }
   try {
-    const response = await fetch("medrelief-production.up.railway.app/login", {
+    const response = await fetch("https://medrelief-production.up.railway.app/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -444,7 +444,7 @@ onLogin(data.user);
 const handleForgotPassword = async () => {
   try {
     const response = await fetch(
-      "medrelief-production.up.railway.app/forgot-password",
+      "https://medrelief-production.up.railway.app/forgot-password",
       {
         method: "POST",
         headers: {
@@ -472,7 +472,7 @@ setShowReset(true)
 const handleResetPassword = async () => {
   try {
     const response = await fetch(
-      "medrelief-production.up.railway.app/reset-password",
+      "https://medrelief-production.up.railway.app/reset-password",
       {
         method: "POST",
         headers: {
@@ -968,7 +968,7 @@ const [equipmentError, setEquipmentError] = useState("")
       setLoading(true)
       setEquipmentError("")
 
-      const response = await fetch("medrelief-production.up.railway.app/equipment")
+      const response = await fetch("https://medrelief-production.up.railway.app/equipment")
 
       if (!response.ok) {
         throw new Error("Failed to fetch equipment")
@@ -1001,7 +1001,7 @@ useEffect(() => {
       setActivityError("")
 
       const response = await fetch(
-        `medrelief-production.up.railway.app/my-activity?email=${encodeURIComponent(user.email)}`
+        `https://medrelief-production.up.railway.app/my-activity?email=${encodeURIComponent(user.email)}`
       )
 
       const data = await response.json()
@@ -1403,7 +1403,7 @@ const next = async (e: FormEvent) => {
     }
 
     try {
-      const response = await fetch("medrelief-production.up.railway.app/requests", {
+      const response = await fetch("https://medrelief-production.up.railway.app/requests", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1444,7 +1444,7 @@ const next = async (e: FormEvent) => {
     }
 
     try {
-      const response = await fetch("medrelief-production.up.railway.app/donation", {
+      const response = await fetch("https://medrelief-production.up.railway.app/donation", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -2049,7 +2049,7 @@ const addInventory = async () => {
   try {
     setSavingInventory(true)
 
-    const response = await fetch("medrelief-production.up.railway.app/equipment", {
+    const response = await fetch("https://medrelief-production.up.railway.app/equipment", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2075,7 +2075,7 @@ const addInventory = async () => {
 
     setShowAddInventory(false)
 
-    const updated = await fetch("medrelief-production.up.railway.app/equipment")
+    const updated = await fetch("https://medrelief-production.up.railway.app/equipment")
     setInventory(await updated.json())
   } catch (error) {
     alert(error instanceof Error ? error.message : "Something went wrong")
@@ -2091,7 +2091,7 @@ useEffect(() => {
       setRequestLoading(true)
       setRequestError("")
 
-      const response = await fetch("medrelief-production.up.railway.app/ngo/requests")
+      const response = await fetch("https://medrelief-production.up.railway.app/ngo/requests")
       const data = await response.json()
 
       if (!response.ok) {
@@ -2114,7 +2114,7 @@ useEffect(() => {
 useEffect(() => {
   const loadInventory = async () => {
     try {
-      const response = await fetch("medrelief-production.up.railway.app/equipment")
+      const response = await fetch("https://medrelief-production.up.railway.app/equipment")
 
       if (!response.ok) {
         throw new Error("Failed to load inventory")
@@ -2139,7 +2139,7 @@ useEffect(() => {
       setDonationLoading(true)
       setDonationError("")
 
-      const response = await fetch("medrelief-production.up.railway.app/ngo/donations")
+      const response = await fetch("https://medrelief-production.up.railway.app/ngo/donations")
       const data = await response.json()
 
       if (!response.ok) {
@@ -2163,7 +2163,7 @@ const updateDonationStatus = async (
 ) => {
   try {
     const response = await fetch(
-      `medrelief-production.up.railway.app/donations/${id}/${action}`,
+      `https://medrelief-production.up.railway.app/donations/${id}/${action}`,
       { method: "PUT" }
     )
 
@@ -2195,7 +2195,7 @@ const updateRequestStatus = async (
 ) => {
   try {
     const response = await fetch(
-      `medrelief-production.up.railway.app/${action}/${id}`,
+      `https://medrelief-production.up.railway.app/${action}/${id}`,
       { method: "PUT" }
     )
 
@@ -2635,7 +2635,7 @@ const rejectedCount = requests.filter(
   try {
     setSavingInventory(true)
 
-    const response = await fetch("medrelief-production.up.railway.app/equipment", {
+    const response = await fetch("https://medrelief-production.up.railway.app/equipment", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -2661,7 +2661,7 @@ const rejectedCount = requests.filter(
 
     setShowAddInventory(false)
 
-    const updated = await fetch("medrelief-production.up.railway.app/equipment")
+    const updated = await fetch("https://medrelief-production.up.railway.app/equipment")
     setInventory(await updated.json())
   } catch (error) {
     alert(error instanceof Error ? error.message : "Something went wrong")

@@ -815,16 +815,19 @@ app.put("/notifications/read-all", (req, res) => {
   );
 });
 // Forgot Password Route
-app.post("/forgot-password", async (req, res) => {
+// Forgot Password Route
+app.post("/forgot-password", (req, res) => {
   const { email } = req.body;
 
-  try {
-    const [users] = await db.query(
-      "SELECT * FROM users WHERE email = ?",
-      [email]
-    );
+  db.query("SELECT * FROM users WHERE email = ?", [email], (err, users) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).json({
+        message: "Server error",
+      });
+    }
 
-    if (users.length === 0) {
+    if (!users || users.length === 0) {
       return res.status(404).json({
         message: "Email not found",
       });
@@ -833,38 +836,35 @@ app.post("/forgot-password", async (req, res) => {
     return res.json({
       message: "Email verified",
     });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({
-      message: "Server error",
-    });
-  }
+  });
 });
 // Reset Password Route
-app.post("/reset-password", async (req, res) => {
+// Reset Password Route
+app.post("/reset-password", (req, res) => {
   const { email, password } = req.body;
 
-  try {
-    const [result] = await db.query(
-      "UPDATE users SET password = ? WHERE email = ?",
-      [password, email]
-    );
+  db.query(
+    "UPDATE users SET password = ? WHERE email = ?",
+    [password, email],
+    (err, result) => {
+      if (err) {
+        console.log(err);
+        return res.status(500).json({
+          message: "Server error",
+        });
+      }
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "User not found",
+      if (result.affectedRows === 0) {
+        return res.status(404).json({
+          message: "User not found",
+        });
+      }
+
+      res.json({
+        message: "Password updated successfully",
       });
     }
-
-    res.json({
-      message: "Password updated successfully",
-    });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({
-      message: "Server error",
-    });
-  }
+  );
 });
 // Start Server
 server.listen(5000, () => {

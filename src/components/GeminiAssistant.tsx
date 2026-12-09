@@ -24,7 +24,7 @@ export default function GeminiAssistant() {
 
   useEffect(() => {
     const socket = new WebSocket(
-      "ws://localhost:5000/gemini-live"
+      "wss://medrelief-production.up.railway.app/gemini-live"
     );
 
     socketRef.current = socket;
