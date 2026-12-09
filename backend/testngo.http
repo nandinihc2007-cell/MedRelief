@@ -1,0 +1,24 @@
+### Register
+
+POST http://localhost:5000/register
+Content-Type: application/json
+
+{
+  "name": "Lakshmi",
+  "email": "lak@gmail.com",
+  "password": "123456",
+  "role": "ngo",
+  "ngoCode": "NGO2026"
+}
+
+###
+
+### Login
+
+POST http://localhost:5000/login
+Content-Type: application/json
+
+{
+  "email": "ngo@gmail.com",
+  "password": "123456"
+}

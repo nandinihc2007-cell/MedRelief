@@ -1,0 +1,10 @@
+{
+  "description": "Connects people in need with donated medical equipment through verified NGOs, with tools to browse, donate, request, and manage deliveries and inventory.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
