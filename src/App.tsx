@@ -367,6 +367,12 @@ function Login({ onLogin }: { onLogin: (user: any) => void }) {
   const [ngoCode, setNgoCode] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [forgotPassword, setForgotPassword] = useState(false)
+const [forgotEmail, setForgotEmail] = useState("")
+const [forgotMessage, setForgotMessage] = useState("")
+const [newPassword, setNewPassword] = useState("")
+const [showReset, setShowReset] = useState(false)
+
   const submit = async (e: FormEvent) => {
   e.preventDefault()
   setError("")
@@ -435,6 +441,64 @@ onLogin(data.user);
     setLoading(false)
   }
 }
+const handleForgotPassword = async () => {
+  try {
+    const response = await fetch(
+      "http://localhost:5000/forgot-password",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: forgotEmail,
+        }),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setForgotMessage(data.message)
+      return
+    }
+
+    setForgotMessage("Email found.")
+setShowReset(true)
+  } catch (error) {
+    setForgotMessage("Cannot connect to server.")
+  }
+}
+const handleResetPassword = async () => {
+  try {
+    const response = await fetch(
+      "http://localhost:5000/reset-password",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: forgotEmail,
+          password: newPassword,
+        }),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setForgotMessage(data.message)
+      return
+    }
+
+    setForgotMessage("Password reset successful!")
+    setShowReset(false)
+    setForgotPassword(false)
+  } catch (error) {
+    setForgotMessage("Cannot connect to server.")
+  }
+}
   return (
     <main className="login-page">
       <section className={`login-visual ${isNgo ? "ngo-visual" : ""}`}>
@@ -498,6 +562,65 @@ onLogin(data.user);
               </p>
             </div>
           </div>
+          {forgotPassword && (
+  <div style={{
+    border: "1px solid #ddd",
+    padding: "15px",
+    marginBottom: "15px",
+    borderRadius: "10px"
+  }}>
+    <h3>Forgot Password</h3>
+
+    <input
+      type="email"
+      placeholder="Enter your email"
+      value={forgotEmail}
+      onChange={(e) => setForgotEmail(e.target.value)}
+      style={{
+        width: "100%",
+        padding: "10px",
+        marginBottom: "10px"
+      }}
+    />
+
+    <button
+      type="button"
+      className="primary"
+      onClick={handleForgotPassword}
+    >
+      Verify Email
+    </button>
+
+    {forgotMessage && (
+  <p>{forgotMessage}</p>
+)}
+
+{showReset && (
+  <>
+    <input
+      type="password"
+      placeholder="Enter new password"
+      value={newPassword}
+      onChange={(e) => setNewPassword(e.target.value)}
+      style={{
+        width: "100%",
+        padding: "10px",
+        marginTop: "10px",
+        marginBottom: "10px"
+      }}
+    />
+
+    <button
+      type="button"
+      className="primary"
+      onClick={handleResetPassword}
+    >
+      Reset Password
+    </button>
+  </>
+)}
+  </div>
+)}
           <form onSubmit={submit}>
             {isRegister && (
   <label>
@@ -586,7 +709,15 @@ onLogin(data.user);
               <label className="check">
                 <input type="checkbox" /> Keep me signed in
               </label>
-              <button type="button">Forgot password?</button>
+              <button
+  type="button"
+  onClick={() => {
+    setForgotPassword(true)
+    setForgotMessage("")
+  }}
+>
+  Forgot password?
+</button>
             </div>
             <button
   className="primary full"
