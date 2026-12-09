@@ -229,7 +229,9 @@ app.post("/login", (req, res) => {
     if (err) {
       console.log("LOGIN ERROR:", err);
       return res.status(500).json({
-        message: "Database Error"
+        message: "Database Error",
+        code: err.code,
+        detail: err.message
       });
     }
 
@@ -867,7 +869,7 @@ app.post("/reset-password", (req, res) => {
   );
 });
 // Start Server
-server.listen(5000, () => {
-  console.log("MedRelief backend running on port 5000");
-  console.log("Gemini Live WebSocket: ws://localhost:5000/gemini-live");
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => {
+  console.log(`MedRelief backend running on port ${PORT}`);
 });
