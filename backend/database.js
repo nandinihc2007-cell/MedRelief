@@ -13,11 +13,11 @@ const db = mysql.createPool({
 
 db.getConnection((err, connection) => {
   if (err) {
-    console.error("Database Connection Error:", err.code || err.message, err);
+    console.error("Database Connection Error:", err);
   } else {
     console.log("MySQL Pool Connected!");
     connection.release();
   }
 });
 
-module.exports = db.promise();
+module.exports = db;
