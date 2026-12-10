@@ -31,7 +31,9 @@ export default function GeminiAssistant() {
 
     socket.onopen = () => setConnected(true);
 
-    socket.onclose = () => setConnected(false);
+    socket.onclose = () => {
+      setConnected(false);
+    };
 
     socket.onerror = () => setConnected(false);
 
