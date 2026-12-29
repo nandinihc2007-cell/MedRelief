@@ -778,9 +778,11 @@ const handleResetPassword = async () => {
 function EquipmentArt({
   type,
   title = "",
+  imageUrl,
 }: {
   type: string
   title?: string
+  imageUrl?: string | null
 }) {
   const name = `${title} ${type}`.toLowerCase()
 
@@ -836,6 +838,7 @@ function EquipmentArt({
   )
 
   const image =
+    imageUrl ||
     matchedImage?.[1] ||
     "https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=600&auto=format&fit=crop"
 
@@ -1001,8 +1004,9 @@ useEffect(() => {
       setActivityError("")
 
       const response = await fetch(
-        `https://medrelief-production.up.railway.app/my-activity?email=${encodeURIComponent(user.email)}`
-      )
+  `https://medrelief-production.up.railway.app/my-activity?email=${encodeURIComponent(user.email)}`
+)
+
 
       const data = await response.json()
 
@@ -1194,7 +1198,10 @@ useEffect(() => {
             <Icon name="heart" size={18} />
           </button>
 
-          <EquipmentArt type={`${item.title} ${item.category}`} />
+          <EquipmentArt
+  type={`${item.title} ${item.category}`}
+  imageUrl={item.image_url}
+/>
         </div>
 
         <div className="item-body">
@@ -2030,6 +2037,20 @@ const [donationLoading, setDonationLoading] = useState(true)
 const [donationError, setDonationError] = useState("")
 const [inventory, setInventory] = useState<any[]>([])
 const [showAddInventory, setShowAddInventory] = useState(false)
+const [inventoryImage, setInventoryImage] = useState<File | null>(null)
+const [inventoryImagePreview, setInventoryImagePreview] = useState<string | null>(null)
+
+useEffect(() => {
+  if (!inventoryImage) {
+    setInventoryImagePreview(null)
+    return
+  }
+
+  const previewUrl = URL.createObjectURL(inventoryImage)
+  setInventoryImagePreview(previewUrl)
+
+  return () => URL.revokeObjectURL(previewUrl)
+}, [inventoryImage])
 const [newItem, setNewItem] = useState({
   title: "",
   category: "",
@@ -2039,6 +2060,22 @@ const [newItem, setNewItem] = useState({
 })
 const [savingInventory, setSavingInventory] = useState(false)
 const [inventoryLoading, setInventoryLoading] = useState(true)
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      resolve(reader.result as string)
+    }
+
+    reader.onerror = () => {
+      reject(new Error("Failed to read image"))
+    }
+
+    reader.readAsDataURL(file)
+  })
+}
+
 
 const addInventory = async () => {
   if (!newItem.title.trim() || !newItem.category.trim()) {
@@ -2054,7 +2091,12 @@ const addInventory = async () => {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(newItem),
+      body: JSON.stringify({
+  ...newItem,
+  image_data: inventoryImage
+    ? await fileToBase64(inventoryImage)
+    : null,
+}),
     })
 
     const data = await response.json()
@@ -2074,6 +2116,7 @@ const addInventory = async () => {
     })
 
     setShowAddInventory(false)
+    setInventoryImage(null)
 
     const updated = await fetch("https://medrelief-production.up.railway.app/equipment")
     setInventory(await updated.json())
@@ -2326,7 +2369,38 @@ const rejectedCount = requests.filter(
           setNewItem({ ...newItem, description: e.target.value })
         }
       />
+      <label htmlFor="inventory-image">Equipment Image</label>
 
+<input
+  id="inventory-image"
+  type="file"
+  accept="image/png,image/jpeg,image/webp"
+  onChange={(e) => {
+  const file = e.target.files?.[0] || null
+
+  if (file && file.size > 1024 * 1024) {
+    alert("Please select an image smaller than 1 MB")
+    e.target.value = ""
+    setInventoryImage(null)
+    return
+  }
+
+  setInventoryImage(file)
+}}
+/>
+
+{inventoryImagePreview ? (
+  <img
+    src={inventoryImagePreview}
+    alt="Equipment preview"
+    style={{
+      width: "150px",
+      height: "120px",
+      objectFit: "cover",
+      borderRadius: "8px",
+    }}
+  />
+) : null}
       <label>Availability</label>
       <select
         value={newItem.status}
@@ -2626,49 +2700,6 @@ const rejectedCount = requests.filter(
       const percentage = Math.round(
         (available / items.length) * 100
       )
-      const addInventory = async () => {
-  if (!newItem.title.trim() || !newItem.category.trim()) {
-    alert("Please enter equipment name and category")
-    return
-  }
-
-  try {
-    setSavingInventory(true)
-
-    const response = await fetch("https://medrelief-production.up.railway.app/equipment", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(newItem),
-    })
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      throw new Error(data.message || data.error || "Failed to add equipment")
-    }
-
-    alert("Equipment added successfully!")
-
-    setNewItem({
-      title: "",
-      category: "",
-      item_condition: "Good",
-      description: "",
-      status: "Available",
-    })
-
-    setShowAddInventory(false)
-
-    const updated = await fetch("https://medrelief-production.up.railway.app/equipment")
-    setInventory(await updated.json())
-  } catch (error) {
-    alert(error instanceof Error ? error.message : "Something went wrong")
-  } finally {
-    setSavingInventory(false)
-  }
-}
 
       return (
         <div key={category}>

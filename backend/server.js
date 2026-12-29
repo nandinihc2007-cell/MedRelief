@@ -80,7 +80,7 @@ wss.on("connection", (clientSocket) => {
 });
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "2mb" }));
 
 // Home Route
 app.get("/", (req, res) => {
@@ -89,55 +89,94 @@ app.get("/", (req, res) => {
 
 // Equipment Route
 app.get("/equipment", (req, res) => {
-
   db.query(
-    "SELECT * FROM equipment",
+    `SELECT id, title, category, item_condition,
+            description, status,
+            TO_BASE64(image_data) AS image_base64
+     FROM equipment`,
     (err, results) => {
-
       if (err) {
+        console.error("EQUIPMENT FETCH ERROR:", err);
         return res.status(500).json({
           message: "Error fetching equipment"
         });
       }
 
-      res.json(results);
-
+      res.json(
+        results.map((item) => ({
+          ...item,
+          image_url: item.image_base64
+  ? `data:image/${item.image_base64.startsWith("iVBOR") ? "png" : item.image_base64.startsWith("UklGR") ? "webp" : "jpeg"};base64,${item.image_base64}`
+  : null,
+          image_base64: undefined
+        }))
+      );
     }
   );
-
 });
-app.post("/equipment", (req, res) => {
 
+app.post("/equipment", (req, res) => {
   const {
     title,
     category,
     item_condition,
     description,
-    status
+    status,
+    image_data
   } = req.body;
 
-  const sql =
-"INSERT INTO equipment(title, category, item_condition, description, status) VALUES(?,?,?,?,?)";
+  let imageBuffer = null;
 
-db.query(
-  sql,
-  [title, category, item_condition, description, status],
-  (err, result) => {
+  if (image_data) {
+    const match = image_data.match(
+      /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/
+    );
 
-    if (err) {
-  console.log("EQUIPMENT ERROR:", err);
+    if (!match) {
+      return res.status(400).json({
+        message: "Invalid image format"
+      });
+    }
 
-  return res.status(500).json({
-    error: err.message
-  });
-}
+    imageBuffer = Buffer.from(match[2], "base64");
 
-    res.json({
-      message:"Equipment Added Successfully"
-    });
-
+    if (imageBuffer.length > 1024 * 1024) {
+      return res.status(400).json({
+        message: "Image must be smaller than 1 MB"
+      });
+    }
   }
-);
+
+  const sql = `
+    INSERT INTO equipment
+    (title, category, item_condition, description, status, image_data)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
+
+  db.query(
+    sql,
+    [
+      title,
+      category,
+      item_condition,
+      description,
+      status,
+      imageBuffer
+    ],
+    (err, result) => {
+      if (err) {
+        console.error("EQUIPMENT ERROR:", err);
+        return res.status(500).json({
+          message: "Failed to add equipment"
+        });
+      }
+
+      res.status(201).json({
+        message: "Equipment added successfully",
+        id: result.insertId
+      });
+    }
+  );
 });
 
 app.get("/register", (req, res) => {
