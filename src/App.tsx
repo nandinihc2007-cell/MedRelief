@@ -1478,7 +1478,7 @@ const next = async (e: FormEvent) => {
   if (complete)
     return (
       <div className="app-shell">
-        <Header onView={onView} onLogout={onLogout} />
+        <Header user={user} onView={onView} onLogout={onLogout} />
         <main className="success-page">
           <div className="success-check">
             <Icon name="check" size={38} />
@@ -1509,7 +1509,7 @@ const next = async (e: FormEvent) => {
 
   return (
     <div className="app-shell">
-      <Header onView={onView} onLogout={onLogout} />
+      <Header user={user} onView={onView} onLogout={onLogout} />
       <main className="form-page">
         <button
           className="back-link"
