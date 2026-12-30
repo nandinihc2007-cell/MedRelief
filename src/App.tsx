@@ -1160,9 +1160,6 @@ useEffect(() => {
                 <h2>Equipment near you</h2>
                 <p>Verified and ready to support someone new</p>
               </div>
-              <button onClick={() => setFilter("All equipment")}>
-  View all <Icon name="arrow" size={16} />
-</button>
             </div>
             
 <div className="item-grid">
@@ -1220,13 +1217,6 @@ useEffect(() => {
 </div>
 
 <div className="item-card-actions">
-  <button
-    type="button"
-    onClick={() => onSelectItem(item)}
-  >
-    View details
-    <Icon name="arrow" size={15} />
-  </button>
 
   <button
     type="button"
@@ -1312,29 +1302,6 @@ useEffect(() => {
 
         </section>
       </main>
-      {selectedItem && (
-  <div className="details-overlay">
-    <div className="details-modal">
-      <button
-        className="details-close"
-        onClick={() => onSelectItem(null)}
-      >
-        ×
-      </button>
-
-      <h2>{selectedItem.title}</h2>
-
-      <p><b>Category:</b> {selectedItem.category}</p>
-
-      <p><b>Condition:</b> {selectedItem.item_condition}</p>
-
-      <p><b>Description:</b> {selectedItem.description}</p>
-
-      <p><b>Status:</b> {selectedItem.status}</p>
-
-    </div>
-  </div>
-)}
 
 <MobileNav onView={onView} />
     </div>
@@ -2314,6 +2281,7 @@ const rejectedCount = requests.filter(
     }}
   >
     <form
+        className="inventory-form"
       onSubmit={(e) => {
         e.preventDefault()
         addInventory()
@@ -2485,9 +2453,7 @@ const rejectedCount = requests.filter(
                 <h2>Incoming requests</h2>
                 <p>Review and match people with available equipment</p>
               </div>
-                <button onClick={() => setRequestFilter("Pending")}>
-  View queue <Icon name="arrow" size={16} />
-</button>
+    
             </div>
             <div className="request-filters">
               {["All", "Pending", "Approved", "Rejected"].map((f) => (

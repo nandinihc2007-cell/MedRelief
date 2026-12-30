@@ -435,3 +435,22 @@ button:active { transform: scale(.98); }
   padding: 5px;
   box-sizing: border-box;
 }
+
+/* NGO Add Inventory form fields */
+.inventory-form input,
+.inventory-form select,
+.inventory-form textarea {
+  border: 2px solid #6286b9;
+  border-radius: 8px;
+  padding: 10px;
+  background-color: #726d6d;
+  color: #1e293b;
+  outline: none;
+}
+
+.inventory-form input:focus,
+.inventory-form select:focus,
+.inventory-form textarea:focus {
+  border-color: #a12b79;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+}
