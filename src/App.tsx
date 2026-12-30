@@ -1359,8 +1359,26 @@ function MultiStepForm({
 const [donationCategory, setDonationCategory] = useState("")
 const [donationCondition, setDonationCondition] = useState("Gently Used")
 const [donationDescription, setDonationDescription] = useState("")
+const [donationBrand, setDonationBrand] = useState("")
   const [complete, setComplete] = useState(false)
   const [files, setFiles] = useState(0)
+  const [donationImage, setDonationImage] = useState<File | null>(null)
+  const donationImageToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      resolve(reader.result as string)
+    }
+
+    reader.onerror = () => {
+      reject(new Error("Failed to read donation image"))
+    }
+
+    reader.readAsDataURL(file)
+  })
+}
+
   const steps = type === "donate" ? donorSteps : requestSteps
 
 const next = async (e: FormEvent) => {
@@ -1425,14 +1443,17 @@ const next = async (e: FormEvent) => {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          donor_name: user.name,
-          donor_email: user.email,
-          title: donationTitle,
-          category: donationCategory,
-          item_condition: donationCondition,
-          description: donationDescription,
-        }),
+          body: JSON.stringify({
+  donor_name: user.name,
+  donor_email: user.email,
+  title: donationTitle,
+  category: donationCategory,
+  item_condition: donationCondition,
+  description: donationDescription,
+  image_data: donationImage
+    ? await donationImageToBase64(donationImage)
+    : null,
+}),
       })
 
       const data = await response.json()
@@ -1556,7 +1577,12 @@ const next = async (e: FormEvent) => {
   donationCondition,
   setDonationCondition,
   donationDescription,
-  setDonationDescription
+  setDonationDescription,
+  donationBrand,
+  setDonationBrand,
+donationImage,
+setDonationImage,
+selectedItem
 )}
             </div>
             <div className="form-buttons">
@@ -1676,6 +1702,11 @@ donationCondition: string,
 setDonationCondition: (value: string) => void,
 donationDescription: string,
 setDonationDescription: (value: string) => void,
+donationBrand: string,
+setDonationBrand: (value: string) => void,
+donationImage: File | null,
+setDonationImage: (value: File | null) => void,
+selectedItem: any,
 ) {
   if (type === "donate" && step === 0)
     return (
@@ -1715,10 +1746,10 @@ setDonationDescription: (value: string) => void,
           <label>
             Brand (optional)
             <input
-              placeholder="Brand name"
-              value={donationCategory}
-              onChange={(e) => setDonationCategory(e.target.value)}
-            />
+  placeholder="Brand name"
+  value={donationBrand}
+  onChange={(e) => setDonationBrand(e.target.value)}
+/>
           </label>
           <label>
             Condition
@@ -1737,11 +1768,23 @@ setDonationDescription: (value: string) => void,
           Upload photos
           <span className="upload" tabIndex={0}>
             <input
-              type="file"
-              multiple
-              accept="image/*"
-              onChange={(e) => setFiles(e.target.files?.length || 0)}
-            />
+  type="file"
+  accept="image/png,image/jpeg,image/webp"
+  onChange={(e) => {
+    const file = e.target.files?.[0] || null
+
+    if (file && file.size > 1024 * 1024) {
+      alert("Please select an image smaller than 1 MB")
+      e.target.value = ""
+      setDonationImage(null)
+      setFiles(0)
+      return
+    }
+
+    setDonationImage(file)
+    setFiles(file ? 1 : 0)
+  }}
+/>
             <Icon name="image" size={28} />
             <b>
               {files
@@ -1869,21 +1912,6 @@ setDonationDescription: (value: string) => void,
             </select>
           </label>
         </div>
-        <label>
-          Optional medical necessity document
-          <span className="upload compact">
-            <input
-              type="file"
-              accept=".pdf,image/*"
-              onChange={(e) => setFiles(e.target.files?.length || 0)}
-            />
-            <Icon name="image" />
-            <b>
-              {files ? "Document attached" : "Upload prescription or care note"}
-            </b>
-            <small>PDF, PNG, or JPG · Your document stays private</small>
-          </span>
-        </label>
       </div>
     )
   if (type === "request" && step === 2)
@@ -1898,8 +1926,8 @@ setDonationDescription: (value: string) => void,
           <small>{type === "donate" ? "EQUIPMENT" : "REQUEST"}</small>
           <b>
             {type === "donate"
-              ? "Lightweight wheelchair"
-              : "Wheelchair · Standard urgency"}
+  ? donationTitle || "Equipment not entered"
+  : selectedItem?.title || "Equipment not selected"}
           </b>
         </p>
         <button type="button" onClick={() => setStep(0)}>
@@ -2588,6 +2616,20 @@ const rejectedCount = requests.filter(
           </span>
 
           <span data-label="Equipment">
+            {d.image_url && (
+  <img
+    src={d.image_url}
+    alt={d.title || "Donated equipment"}
+    style={{
+      width: "80px",
+      height: "65px",
+      objectFit: "cover",
+      borderRadius: "8px",
+      marginBottom: "6px"
+    }}
+  />
+)}
+
             <b>{d.equipment_title || d.title || "Equipment"}</b>
             <small>
               {d.category || "Category unavailable"}
@@ -2637,43 +2679,57 @@ const rejectedCount = requests.filter(
             <div className="panel-head">
               <div>
                 <h2>Hub inventory</h2>
-                <p>New Delhi Central Hub</p>
+                <p>🩺</p>
               </div>
             </div>
             <div className="inventory-list">
   {inventoryLoading ? (
     <div className="empty">Loading inventory...</div>
-  ) : inventory.length === 0 ? (
-    <div className="empty">No equipment records found.</div>
   ) : (
-    Object.entries(
-      inventory.reduce((groups: Record<string, any[]>, item) => {
-        const category = item.category || "Other"
-        if (!groups[category]) groups[category] = []
-        groups[category].push(item)
-        return groups
-      }, {})
-    ).map(([category, items], index) => {
-      const available = items.filter((item) =>
-        String(item.status || "").toLowerCase().includes("available")
+    [
+      "Wheelchairs",
+      "Oxygen Concentrators",
+      "Hospital Beds",
+      "Walking Aids",
+      "Crutches",
+      "Nebulizers",
+      "Blood Pressure Monitors",
+      "Pulse Oximeters",
+      "Suction Machines",
+      "Commode Chairs",
+      "Patient Monitors",
+      "IV Stands",
+    ].map((category, index) => {
+      const normalize = (value: string) =>
+        value
+          .toLowerCase()
+          .replace(/[_-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+
+      const categoryItems = inventory.filter(
+        (item) => normalize(item.category || "") === normalize(category)
+      )
+
+      const total = categoryItems.length
+
+      const available = categoryItems.filter(
+        (item) => normalize(item.status || "") === "available"
       ).length
 
-      const percentage = Math.round(
-        (available / items.length) * 100
-      )
+      const percentage = total > 0
+        ? Math.round((available / total) * 100)
+        : 0
 
       return (
         <div key={category}>
           <span className={`inventory-icon i${index % 4}`}>
-  <EquipmentArt
-    type={category}
-    imageUrl={items.find((item) => item.image_url)?.image_url || null}
-  />
-</span>
+            <EquipmentArt type={category} />
+          </span>
 
           <p>
             <b>{category}</b>
-            <small>{items.length} total items</small>
+            <small>{total} total items</small>
             <i>
               <em style={{ width: `${percentage}%` }} />
             </i>
@@ -2687,8 +2743,7 @@ const rejectedCount = requests.filter(
       )
     })
   )}
-            </div>
-          
+</div>  
           </div>
         </section>
       </main>
