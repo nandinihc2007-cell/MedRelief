@@ -298,7 +298,9 @@ app.post("/donation", (req, res) => {
     title,
     category,
     item_condition,
-    description
+    description,
+    image_data,
+    pickup_address
   } = req.body;
 
   if (!donor_name || !donor_email || !title || !category || !item_condition) {
@@ -307,16 +309,37 @@ app.post("/donation", (req, res) => {
     });
   }
 
-  // First save the donated equipment as pending verification
+  let imageBuffer = null;
+
+  if (image_data) {
+    const match = image_data.match(
+      /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/
+    );
+
+    if (!match) {
+      return res.status(400).json({
+        message: "Invalid image format"
+      });
+    }
+
+    imageBuffer = Buffer.from(match[2], "base64");
+
+    if (imageBuffer.length > 1024 * 1024) {
+      return res.status(400).json({
+        message: "Image must be smaller than 1 MB"
+      });
+    }
+  }
+
   const equipmentSql = `
     INSERT INTO equipment
-    (title, category, item_condition, description, status)
-    VALUES (?, ?, ?, ?, 'Pending verification')
+    (title, category, item_condition, description, status, image_data)
+    VALUES (?, ?, ?, ?, 'Pending verification', ?)
   `;
 
   db.query(
     equipmentSql,
-    [title, category, item_condition, description || ""],
+    [title, category, item_condition, description || "", imageBuffer],
     (err, equipmentResult) => {
       if (err) {
         console.error("DONATED EQUIPMENT ERROR:", err);
@@ -327,16 +350,15 @@ app.post("/donation", (req, res) => {
 
       const equipmentId = equipmentResult.insertId;
 
-      // Link the donation to the equipment record
       const donationSql = `
-        INSERT INTO donations
-        (donor_name, donor_email, equipment_id, status)
-        VALUES (?, ?, ?, 'Pending')
-      `;
+  INSERT INTO donations
+  (donor_name, donor_email, equipment_id, status, pickup_address)
+  VALUES (?, ?, ?, 'Pending', ?)
+`;
 
       db.query(
         donationSql,
-        [donor_name, donor_email, equipmentId],
+        [donor_name, donor_email, equipmentId, pickup_address],
         (donationErr, donationResult) => {
           if (donationErr) {
             console.error("DONATION ERROR:", donationErr);
@@ -354,7 +376,6 @@ app.post("/donation", (req, res) => {
     }
   );
 });
-
 // Get all donations
 app.get("/donations", (req, res) => {
   const sql = `
@@ -386,10 +407,13 @@ app.get("/ngo/donations", (req, res) => {
       d.equipment_id,
       d.donation_date,
       d.status,
+      d.pickup_address,
+      d.pickup_status,
       e.title,
       e.category,
       e.item_condition,
-      e.description
+      e.description,
+TO_BASE64(e.image_data) AS image_base64
     FROM donations d
     LEFT JOIN equipment e ON d.equipment_id = e.id
     ORDER BY d.donation_date DESC
@@ -403,7 +427,15 @@ app.get("/ngo/donations", (req, res) => {
       });
     }
 
-    res.json(results);
+    res.json(
+  results.map((donation) => ({
+    ...donation,
+    image_url: donation.image_base64
+      ? `data:image/${donation.image_base64.startsWith("iVBOR") ? "png" : donation.image_base64.startsWith("UklGR") ? "webp" : "jpeg"};base64,${donation.image_base64}`
+      : null,
+    image_base64: undefined
+  }))
+);
   });
 });
 
@@ -716,17 +748,17 @@ app.get("/my-activity", (req, res) => {
 
 // Submit an equipment request
 app.post("/requests", (req, res) => {
-  const { equipment_id, requester_name, requester_email } = req.body;
+  const { equipment_id, requester_name, requester_email, delivery_address } = req.body;
 
   const sql = `
-    INSERT INTO requests
-    (equipment_id, requester_name, requester_email, status)
-    VALUES (?, ?, ?, 'Pending')
-  `;
+  INSERT INTO requests
+  (equipment_id, requester_name, requester_email, status, delivery_address)
+  VALUES (?, ?, ?, 'Pending', ?)
+`;
 
   db.query(
     sql,
-    [equipment_id, requester_name, requester_email],
+    [equipment_id, requester_name, requester_email, delivery_address],
     (err, result) => {
       if (err) {
         return res.status(500).json({ message: "Database error" });
@@ -748,6 +780,8 @@ app.get("/ngo/requests", (req, res) => {
       r.requester_email,
       r.request_date,
       r.status,
+      r.delivery_address,
+      r.delivery_status,
       e.title AS equipment_title,
       e.category,
       e.status AS equipment_status

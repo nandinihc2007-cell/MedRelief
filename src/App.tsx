@@ -1006,8 +1006,8 @@ useEffect(() => {
       setActivityError("")
 
       const response = await fetch(
-  `https://medrelief-production.up.railway.app/my-activity?email=${encodeURIComponent(user.email)}`
-)
+      `https://medrelief-production.up.railway.app/my-activity?email=${encodeURIComponent(user.email)}`
+      )
 
 
       const data = await response.json()
@@ -1069,7 +1069,7 @@ useEffect(() => {
           <div className="trust-badge">
             <Icon name="shield" />
             <span>
-              <b>Verified member</b>Since March 2024
+              <b>Verified member</b>Since 2026
             </span>
           </div>
         </section>
@@ -1406,6 +1406,7 @@ const next = async (e: FormEvent) => {
           equipment_id: selectedItem.id,
           requester_name: user.name,
           requester_email: user.email,
+          delivery_address: address,
         }),
       })
 
@@ -1446,6 +1447,7 @@ const next = async (e: FormEvent) => {
           body: JSON.stringify({
   donor_name: user.name,
   donor_email: user.email,
+  pickup_address: address,
   title: donationTitle,
   category: donationCategory,
   item_condition: donationCondition,
@@ -1639,12 +1641,20 @@ selectedItem
               <div>
                 <b>Need a little help?</b>
                 <p>Our care team can guide you.</p>
-                <button>Chat with support</button>
+                <button
+  type="button"
+  onClick={() => {
+    window.dispatchEvent(new Event("open-medrelief-chat"))
+  }}
+>
+  Chat with support
+</button>
               </div>
             </div>
           </aside>
         </div>
       </main>
+        <GeminiAssistant />
     </div>
   )
 }
@@ -1791,7 +1801,7 @@ selectedItem: any,
                 ? `${files} photo${files > 1 ? "s" : ""} selected`
                 : "Drop photos here or browse"}
             </b>
-            <small>PNG or JPG, up to 10 MB each · Add at least 2 angles</small>
+            <small>Upload one clear equipment photo (JPG, PNG, or WebP, maximum 1 MB).</small>
           </span>
         </label>
       </div>
@@ -2524,6 +2534,9 @@ const rejectedCount = requests.filter(
 <b>
                       {r.requester_name}
                       <small>
+                      Delivery: {r.delivery_address || "Not provided"}
+                      </small>
+                      <small>
   {r.request_date
     ? new Date(r.request_date).toLocaleDateString()
     : `Request #${r.id}`}
@@ -2612,6 +2625,9 @@ const rejectedCount = requests.filter(
             <b>
               {d.donor_name || "Donor"}
               <small>{d.donor_email || "No email"}</small>
+              <small>
+              Pickup: {d.pickup_address || "Not provided"}
+              </small>
             </b>
           </span>
 
@@ -2707,9 +2723,15 @@ const rejectedCount = requests.filter(
           .replace(/\s+/g, " ")
           .trim()
 
-      const categoryItems = inventory.filter(
-        (item) => normalize(item.category || "") === normalize(category)
+      const categoryItems = inventory.filter((item) => {
+      const itemCategory = normalize(item.category || "")
+      const targetCategory = normalize(category)
+
+      return (
+      itemCategory === targetCategory ||
+      (targetCategory === "wheelchairs" && itemCategory === "wheelchair")
       )
+      })
 
       const total = categoryItems.length
 

@@ -8,6 +8,15 @@ type Message = {
 
 export default function GeminiAssistant() {
   const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+  const openChat = () => setIsOpen(true);
+
+  window.addEventListener("open-medrelief-chat", openChat);
+
+  return () => {
+    window.removeEventListener("open-medrelief-chat", openChat);
+  };
+}, []);
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState("");
