@@ -443,7 +443,7 @@ button:active { transform: scale(.98); }
   border: 2px solid #6286b9;
   border-radius: 8px;
   padding: 10px;
-  background-color: #726d6d;
+  background-color: #ffffff;
   color: #1e293b;
   outline: none;
 }
@@ -453,4 +453,30 @@ button:active { transform: scale(.98); }
 .inventory-form textarea:focus {
   border-color: #a12b79;
   box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+}
+
+/* Equal width for NGO request and donation panels */
+
+.ngo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.ngo-grid > .requests-panel {
+  min-width: 0;
+}
+
+.ngo-grid > .inventory-panel {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .ngo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ngo-grid > .inventory-panel {
+    grid-column: auto;
+  }
 }

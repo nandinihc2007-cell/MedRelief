@@ -784,7 +784,9 @@ function EquipmentArt({
   title?: string
   imageUrl?: string | null
 }) {
-  const name = `${title} ${type}`.toLowerCase()
+  const name = `${title} ${type}`
+  .toLowerCase()
+  .replace(/[_-]/g, " ")
 
   const imageMap: [string[], string][] = [
   [
@@ -2544,10 +2546,6 @@ const rejectedCount = requests.filter(
       <h2>Incoming Donations</h2>
       <p>Review equipment offered by community donors</p>
     </div>
-    <button onClick={() => setDonationFilter("Pending")}>
-      View pending
-      <Icon name="arrow" size={16} />
-    </button>
   </div>
 
   <div className="request-filters">
@@ -2641,9 +2639,6 @@ const rejectedCount = requests.filter(
                 <h2>Hub inventory</h2>
                 <p>New Delhi Central Hub</p>
               </div>
-              <button>
-                Manage all <Icon name="arrow" size={16} />
-              </button>
             </div>
             <div className="inventory-list">
   {inventoryLoading ? (
@@ -2670,8 +2665,11 @@ const rejectedCount = requests.filter(
       return (
         <div key={category}>
           <span className={`inventory-icon i${index % 4}`}>
-            <EquipmentArt type={category} />
-          </span>
+  <EquipmentArt
+    type={category}
+    imageUrl={items.find((item) => item.image_url)?.image_url || null}
+  />
+</span>
 
           <p>
             <b>{category}</b>
