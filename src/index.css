@@ -546,3 +546,22 @@ button:active { transform: scale(.98); }
 .activity-tracking strong {
   font-weight: 700;
 }
+
+/* Fix NGO tracking dropdown visibility */
+.request-table .tracking-select,
+.request-table select[aria-label="Pickup status"] {
+  display: block;
+  width: 180px;
+  min-width: 180px;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 9px 28px 9px 12px;
+  border: 1px solid #cbded8;
+  border-radius: 9px;
+  background-color: #f5faf8;
+  color: #245c50;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

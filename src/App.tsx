@@ -829,6 +829,14 @@ function EquipmentArt({
     ["commode chair"],
     "https://commons.wikimedia.org/wiki/Special:FilePath/Portable_commode_chair_(Pakistan)_(5601381776).jpg",
   ],
+  [
+  ["patient monitor", "patient monitors"],
+  "https://images.unsplash.com/photo-1584982751601-97dcc096659c?w=600&auto=format&fit=crop",
+],
+[
+  ["iv stand", "iv stands", "infusion stand"],
+  "https://commons.wikimedia.org/wiki/Special:FilePath/Infusion_stand.jpg",
+],
 ]
 
   const matchedImage = imageMap.find(([keywords]) =>
@@ -1385,6 +1393,14 @@ function MultiStepForm({
   const [step, setStep] = useState(0)
   const [urgency, setUrgency] = useState("Standard")
   const [address, setAddress] = useState("")
+  const [city, setCity] = useState("")
+const [postalCode, setPostalCode] = useState("")
+
+const fullAddress = [
+  address.trim(),
+  city.trim(),
+  postalCode.trim()
+].filter(Boolean).join(", ")
   const [donationTitle, setDonationTitle] = useState("")
 const [donationCategory, setDonationCategory] = useState("")
 const [donationCondition, setDonationCondition] = useState("Gently Used")
@@ -1413,6 +1429,15 @@ const [donationBrand, setDonationBrand] = useState("")
 
 const next = async (e: FormEvent) => {
   e.preventDefault()
+  // Ensure pickup/delivery address is entered
+if (
+  step >= 2 &&
+  (!address.trim() || !city.trim() || !postalCode.trim())
+) {
+  alert("Please enter your complete address, city and postal code.")
+  setStep(2)
+  return
+}
 
   if (step < 3) {
     setStep(step + 1)
@@ -1436,7 +1461,7 @@ const next = async (e: FormEvent) => {
           equipment_id: selectedItem.id,
           requester_name: user.name,
           requester_email: user.email,
-          delivery_address: address,
+          delivery_address: fullAddress,
         }),
       })
 
@@ -1474,18 +1499,18 @@ const next = async (e: FormEvent) => {
         headers: {
           "Content-Type": "application/json",
         },
-          body: JSON.stringify({
-  donor_name: user.name,
-  donor_email: user.email,
-  pickup_address: address,
-  title: donationTitle,
-  category: donationCategory,
-  item_condition: donationCondition,
-  description: donationDescription,
-  image_data: donationImage
-    ? await donationImageToBase64(donationImage)
-    : null,
-}),
+        body: JSON.stringify({
+          donor_name: user.name,
+          donor_email: user.email,
+          pickup_address: fullAddress,
+          title: donationTitle,
+          category: donationCategory,
+          item_condition: donationCondition,
+          description: donationDescription,
+          image_data: donationImage
+            ? await donationImageToBase64(donationImage)
+            : null,
+        }),
       })
 
       const data = await response.json()
@@ -1602,6 +1627,11 @@ const next = async (e: FormEvent) => {
   setStep,
   address,
   setAddress,
+  city,
+  setCity,
+  postalCode,
+  setPostalCode,
+  fullAddress,
   donationTitle,
   setDonationTitle,
   donationCategory,
@@ -1612,9 +1642,9 @@ const next = async (e: FormEvent) => {
   setDonationDescription,
   donationBrand,
   setDonationBrand,
-donationImage,
-setDonationImage,
-selectedItem
+  donationImage,
+  setDonationImage,
+  selectedItem
 )}
             </div>
             <div className="form-buttons">
@@ -1734,6 +1764,11 @@ function renderFormStep(
   setStep: (step: number) => void,
   address: string,
 setAddress: (value: string) => void,
+city: string,
+setCity: (value: string) => void,
+postalCode: string,
+setPostalCode: (value: string) => void,
+fullAddress: string,
 donationTitle: string,
 setDonationTitle: (value: string) => void,
 donationCategory: string,
@@ -1865,7 +1900,7 @@ selectedItem: any,
       </div>
     )
   if (type === "donate" && step === 2)
-  return <AddressFields pickup address={address} setAddress={setAddress} />
+  return <AddressFields pickup address={address} setAddress={setAddress} city={city} setCity={setCity} postalCode={postalCode} setPostalCode={setPostalCode} />
   if (type === "request" && step === 0)
     return (
       <div className="fields">
@@ -1955,7 +1990,7 @@ selectedItem: any,
       </div>
     )
   if (type === "request" && step === 2)
-  return <AddressFields address={address} setAddress={setAddress} />
+  return <AddressFields address={address} setAddress={setAddress} city={city} setCity={setCity} postalCode={postalCode} setPostalCode={setPostalCode} />
   return (
     <div className="review-box">
       <div>
@@ -1980,7 +2015,7 @@ selectedItem: any,
         </span>
         <p>
           <small>{type === "donate" ? "PICKUP" : "DELIVERY"}</small>
-          <b>{address || "Address not entered"}</b>
+          <b>{fullAddress || "Address not entered"}</b>
         </p>
         <button type="button" onClick={() => setStep(2)}>
   Edit
@@ -2007,10 +2042,18 @@ function AddressFields({
   pickup = false,
   address,
   setAddress,
+  city,
+  setCity,
+  postalCode,
+  setPostalCode,
 }: {
   pickup?: boolean
   address: string
   setAddress: (value: string) => void
+  city: string
+  setCity: (value: string) => void
+  postalCode: string
+  setPostalCode: (value: string) => void
 }) {
   return (
     <div className="fields">
@@ -2026,11 +2069,21 @@ function AddressFields({
       <div className="two-col">
         <label>
           City
-          <input required placeholder="City" />
+          <input
+  required
+  placeholder="City"
+  value={city}
+  onChange={(e) => setCity(e.target.value)}
+/>
         </label>
         <label>
           Postal code
-          <input required placeholder="Postal code" />
+          <input
+            required
+            placeholder="Postal code"
+            value={postalCode}
+            onChange={(e) => setPostalCode(e.target.value)}
+          />
         </label>
       </div>
       <label>
