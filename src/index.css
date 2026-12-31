@@ -480,3 +480,69 @@ button:active { transform: scale(.98); }
     grid-column: auto;
   }
 }
+.search-area .filters {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 8px 2px 12px;
+  scrollbar-width: thin;
+}
+
+.search-area .filters button,
+.search-area .filters span {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* NGO pickup and delivery tracking */
+.tracking-select,
+.request-table select[aria-label="Pickup status"] {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  margin-top: 9px;
+  padding: 9px 12px;
+  border: 1px solid #cbded8;
+  border-radius: 9px;
+  background: #f5faf8;
+  color: #245c50;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline-offset: 2px;
+}
+
+.tracking-select:focus-visible,
+.request-table select[aria-label="Pickup status"]:focus-visible {
+  border-color: #2c9c80;
+  outline: 2px solid #2c9c80;
+}
+
+@media (max-width: 600px) {
+  .tracking-select,
+  .request-table select[aria-label="Pickup status"] {
+    max-width: 100%;
+  }
+}
+/* My Activity pickup and delivery tracking */
+.activity-tracking {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: #edf8f4;
+  color: #226b58;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.activity-tracking strong {
+  font-weight: 700;
+}

@@ -1289,8 +1289,29 @@ useEffect(() => {
           <div>
             <b>{activity.equipment_title || "Medical equipment"}</b>
             <p>
-              {activity.activity_type} · {activity.status}
-            </p>
+  {activity.activity_type} · {activity.status}
+</p>
+
+{String(activity.status || "").toLowerCase() === "approved" && (
+  <div className="activity-tracking">
+    <Icon
+      name={
+        activity.activity_type === "Donation"
+          ? "truck"
+          : "location"
+      }
+      size={15}
+    />
+
+    <span>
+      {activity.activity_type === "Donation"
+        ? "Pickup"
+        : "Delivery"}
+      :{" "}
+      <strong>{activity.tracking_status || "Pending"}</strong>
+    </span>
+  </div>
+)}
             <small>
               {activity.activity_date
                 ? new Date(activity.activity_date).toLocaleDateString()
@@ -2220,6 +2241,43 @@ useEffect(() => {
 
   loadNgoDonations()
 }, [])
+const updatePickupStatus = async (
+  id: number,
+  pickup_status: string
+) => {
+  try {
+    const response = await fetch(
+      `https://medrelief-production.up.railway.app/donations/${id}/pickup-status`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ pickup_status }),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to update pickup status")
+    }
+
+    setDonations((current) =>
+      current.map((donation) =>
+        donation.id === id
+          ? { ...donation, pickup_status }
+          : donation
+      )
+    )
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Unable to update pickup status"
+    )
+  }
+}
 const updateDonationStatus = async (
   id: number,
   action: "approve" | "reject"
@@ -2250,6 +2308,43 @@ const updateDonationStatus = async (
     alert(`Donation ${action}d successfully!`)
   } catch (error: any) {
     alert(error.message || "Could not connect to the server")
+  }
+}
+const updateDeliveryStatus = async (
+  id: number,
+  delivery_status: string
+) => {
+  try {
+    const response = await fetch(
+      `https://medrelief-production.up.railway.app/requests/${id}/delivery-status`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ delivery_status }),
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to update delivery status")
+    }
+
+    setRequests((current) =>
+      current.map((request) =>
+        request.id === id
+          ? { ...request, delivery_status }
+          : request
+      )
+    )
+  } catch (error) {
+    alert(
+      error instanceof Error
+        ? error.message
+        : "Unable to update delivery status"
+    )
   }
 }
 const updateRequestStatus = async (
@@ -2560,8 +2655,26 @@ const rejectedCount = requests.filter(
                     <b>{r.equipment_title || "Equipment Unavailable"}</b>
                   </span>
                   <span data-label="Priority">
-                    <em className={r.status.toLowerCase()}>{r.status}</em>
-                  </span>
+  <em className={String(r.status || "Pending").toLowerCase()}>
+    {r.status || "Pending"}
+  </em>
+
+  {String(r.status || "").toLowerCase() === "approved" && (
+    <select
+      className="tracking-select"
+      aria-label={`Delivery status for request ${r.id}`}
+      value={r.delivery_status || "Pending"}
+      onChange={(e) =>
+        updateDeliveryStatus(r.id, e.target.value)
+      }
+    >
+      <option value="Pending">Pending</option>
+      <option value="Pending Dispatch">Pending Dispatch</option>
+      <option value="Out for Delivery">Out for Delivery</option>
+      <option value="Delivered">Delivered</option>
+    </select>
+  )}
+</span>
                   
 <span data-label="Action">
   {r.status?.toLowerCase() === "pending" ? (
@@ -2668,10 +2781,25 @@ const rejectedCount = requests.filter(
           </span>
 
           <span data-label="Status">
-            <em className={String(d.status || "Pending").toLowerCase()}>
-              {d.status || "Pending"}
-            </em>
-          </span>
+  <em className={String(d.status || "Pending").toLowerCase()}>
+    {d.status || "Pending"}
+  </em>
+
+  {String(d.status).toLowerCase() === "approved" && (
+    <select
+      aria-label="Pickup status"
+      value={d.pickup_status || "Pending"}
+      onChange={(e) =>
+        updatePickupStatus(d.id, e.target.value)
+      }
+    >
+      <option value="Pending">Pending</option>
+      <option value="Pickup Scheduled">Pickup Scheduled</option>
+      <option value="Picked Up">Picked Up</option>
+      <option value="Received at NGO">Received at NGO</option>
+    </select>
+  )}
+</span>
 
           <span data-label="Action">
             {String(d.status || "Pending").toLowerCase() === "pending" ? (

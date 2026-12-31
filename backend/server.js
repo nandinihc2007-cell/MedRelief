@@ -516,7 +516,50 @@ app.put("/donations/:id/approve", (req, res) => {
     }
   );
 });
+// Update donation pickup status
+app.put("/donations/:id/pickup-status", (req, res) => {
+  const { id } = req.params;
+  const { pickup_status } = req.body;
 
+  const allowedStatuses = [
+    "Pending",
+    "Pickup Scheduled",
+    "Picked Up",
+    "Received at NGO"
+  ];
+
+  if (!allowedStatuses.includes(pickup_status)) {
+    return res.status(400).json({
+      message: "Invalid pickup status"
+    });
+  }
+
+  db.query(
+    `UPDATE donations
+     SET pickup_status = ?
+     WHERE id = ? AND status = 'Approved'`,
+    [pickup_status, id],
+    (err, result) => {
+      if (err) {
+        console.error("Pickup status error:", err);
+        return res.status(500).json({
+          message: "Could not update pickup status"
+        });
+      }
+
+      if (result.affectedRows === 0) {
+        return res.status(404).json({
+          message: "Approved donation not found"
+        });
+      }
+
+      res.json({
+        message: "Pickup status updated successfully",
+        pickup_status
+      });
+    }
+  );
+});
 // Reject a donation
 app.put("/donations/:id/reject", (req, res) => {
   const donationId = req.params.id;
@@ -770,6 +813,7 @@ app.get("/dashboard", (req, res) => {
 });
 
 // Get requests and donations for one user
+// Get requests and donations for one user
 app.get("/my-activity", (req, res) => {
   const email = req.query.email;
 
@@ -785,6 +829,7 @@ app.get("/my-activity", (req, res) => {
       r.id AS record_id,
       e.title AS equipment_title,
       r.status,
+      r.delivery_status AS tracking_status,
       r.request_date AS activity_date
     FROM requests r
     LEFT JOIN equipment e ON r.equipment_id = e.id
@@ -797,6 +842,7 @@ app.get("/my-activity", (req, res) => {
       d.id AS record_id,
       e.title AS equipment_title,
       d.status,
+      d.pickup_status AS tracking_status,
       d.donation_date AS activity_date
     FROM donations d
     LEFT JOIN equipment e ON d.equipment_id = e.id
@@ -808,6 +854,7 @@ app.get("/my-activity", (req, res) => {
   db.query(sql, [email, email], (err, results) => {
     if (err) {
       console.error("Activity error:", err);
+
       return res.status(500).json({
         message: "Unable to fetch user activity"
       });
@@ -908,6 +955,50 @@ app.get("/ngo/requests", (req, res) => {
 
     res.json(results);
   });
+});
+// Update equipment delivery status
+app.put("/requests/:id/delivery-status", (req, res) => {
+  const { id } = req.params;
+  const { delivery_status } = req.body;
+
+  const allowedStatuses = [
+    "Pending",
+    "Pending Dispatch",
+    "Out for Delivery",
+    "Delivered"
+  ];
+
+  if (!allowedStatuses.includes(delivery_status)) {
+    return res.status(400).json({
+      message: "Invalid delivery status"
+    });
+  }
+
+  db.query(
+    `UPDATE requests
+     SET delivery_status = ?
+     WHERE id = ? AND status = 'Approved'`,
+    [delivery_status, id],
+    (err, result) => {
+      if (err) {
+        console.error("Delivery status error:", err);
+        return res.status(500).json({
+          message: "Could not update delivery status"
+        });
+      }
+
+      if (result.affectedRows === 0) {
+        return res.status(404).json({
+          message: "Approved request not found"
+        });
+      }
+
+      res.json({
+        message: "Delivery status updated successfully",
+        delivery_status
+      });
+    }
+  );
 });
 // ===============================
 // NOTIFICATION ROUTES
