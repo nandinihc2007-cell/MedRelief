@@ -93,7 +93,7 @@ app.get("/equipment", (req, res) => {
     `SELECT id, title, category, item_condition,
             description, status,
             TO_BASE64(image_data) AS image_base64
-     FROM equipment`,
+     FROM equipment WHERE status = 'Available'`,
     (err, results) => {
       if (err) {
         console.error("EQUIPMENT FETCH ERROR:", err);
@@ -114,7 +114,40 @@ app.get("/equipment", (req, res) => {
     }
   );
 });
+// Get available equipment for community dashboard
+app.get("/equipment/available", (req, res) => {
+  db.query(
+    `SELECT id, title, category, item_condition,
+            description, status,
+            TO_BASE64(image_data) AS image_base64
+     FROM equipment
+     WHERE status = 'Available'`,
+    (err, results) => {
+      if (err) {
+        console.error("AVAILABLE EQUIPMENT ERROR:", err);
+        return res.status(500).json({
+          message: "Error fetching available equipment"
+        });
+      }
 
+      res.json(
+        results.map((item) => ({
+          ...item,
+          image_url: item.image_base64
+            ? `data:image/${
+                item.image_base64.startsWith("iVBOR")
+                  ? "png"
+                  : item.image_base64.startsWith("UklGR")
+                    ? "webp"
+                    : "jpeg"
+              };base64,${item.image_base64}`
+            : null,
+          image_base64: undefined
+        }))
+      );
+    }
+  );
+});
 app.post("/equipment", (req, res) => {
   const {
     title,
@@ -529,77 +562,115 @@ app.put("/donations/:id/reject", (req, res) => {
   );
 });
 // Request Approval Route
-
 app.put("/approve/:id", (req, res) => {
   const requestId = req.params.id;
 
-  const sql = `
-    UPDATE requests
-    SET status = 'Approved'
-    WHERE id = ?
-  `;
-
-  db.query(sql, [requestId], (err, result) => {
-    if (err) {
-      console.error("Approval error:", err);
+  db.getConnection((connectionErr, connection) => {
+    if (connectionErr) {
       return res.status(500).json({
-        message: "Approval Failed"
+        message: "Database connection error"
       });
     }
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        message: "Request not found"
+    const fail = (status, message) => {
+      connection.rollback(() => {
+        connection.release();
+        res.status(status).json({ message });
       });
-    }
+    };
 
-    // Get the requester's details
-    db.query(
-      `SELECT requester_email, equipment.title
-       FROM requests
-       JOIN equipment ON requests.equipment_id = equipment.id
-       WHERE requests.id = ?`,
-      [requestId],
-      (err, results) => {
-        if (err) {
-          console.error("Request details error:", err);
-          return res.status(500).json({
-            message: "Request approved, but notification failed"
-          });
-        }
-
-        const { requester_email, title } = results[0];
-
-        // Create notification
-        db.query(
-          `INSERT INTO notifications
-           (user_email, message, notification_type, related_id)
-           VALUES (?, ?, ?, ?)`,
-          [
-            requester_email,
-            `Your request for ${title} has been approved!`,
-            "Request Approved",
-            requestId
-          ],
-          (err) => {
-            if (err) {
-              console.error("Notification error:", err);
-              return res.status(500).json({
-                message: "Request approved, but notification failed"
-              });
-            }
-
-            res.json({
-              message: "Request approved and notification created"
-            });
-          }
-        );
+    connection.beginTransaction((transactionErr) => {
+      if (transactionErr) {
+        connection.release();
+        return res.status(500).json({
+          message: "Could not start transaction"
+        });
       }
-    );
+
+      connection.query(
+        `SELECT r.equipment_id, r.requester_email, r.status,
+                e.title, e.status AS equipment_status
+         FROM requests r
+         JOIN equipment e ON e.id = r.equipment_id
+         WHERE r.id = ?
+         FOR UPDATE`,
+        [requestId],
+        (selectErr, rows) => {
+          if (selectErr) {
+            return fail(500, "Could not check request");
+          }
+
+          if (!rows.length) {
+            return fail(404, "Request not found");
+          }
+
+          const request = rows[0];
+
+          if (request.status !== "Pending") {
+            return fail(409, "Request has already been reviewed");
+          }
+
+          if (request.equipment_status !== "Available") {
+            return fail(409, "Equipment is no longer available");
+          }
+
+          connection.query(
+            `UPDATE equipment
+             SET status = 'Unavailable'
+             WHERE id = ?`,
+            [request.equipment_id],
+            (equipmentErr) => {
+              if (equipmentErr) {
+                return fail(500, "Could not update equipment availability");
+              }
+
+              connection.query(
+                `UPDATE requests
+                 SET status = 'Approved'
+                 WHERE id = ?`,
+                [requestId],
+                (requestErr) => {
+                  if (requestErr) {
+                    return fail(500, "Could not approve request");
+                  }
+
+                  connection.query(
+                    `INSERT INTO notifications
+                     (user_email, message, notification_type, related_id)
+                     VALUES (?, ?, ?, ?)`,
+                    [
+                      request.requester_email,
+                      `Your request for ${request.title} has been approved!`,
+                      "Request Approved",
+                      requestId
+                    ],
+                    (notificationErr) => {
+                      if (notificationErr) {
+                        return fail(500, "Could not create notification");
+                      }
+
+                      connection.commit((commitErr) => {
+                        if (commitErr) {
+                          return fail(500, "Could not complete approval");
+                        }
+
+                        connection.release();
+
+                        res.json({
+                          message: "Request approved and equipment marked unavailable"
+                        });
+                      });
+                    }
+                  );
+                }
+              );
+            }
+          );
+        }
+      );
+    });
   });
 });
-
-
 //Reject Request Route
 
 app.put("/reject/:id", (req, res) => {
@@ -748,26 +819,63 @@ app.get("/my-activity", (req, res) => {
 
 // Submit an equipment request
 app.post("/requests", (req, res) => {
-  const { equipment_id, requester_name, requester_email, delivery_address } = req.body;
+  const {
+    equipment_id,
+    requester_name,
+    requester_email,
+    delivery_address
+  } = req.body;
 
-  const sql = `
-  INSERT INTO requests
-  (equipment_id, requester_name, requester_email, status, delivery_address)
-  VALUES (?, ?, ?, 'Pending', ?)
-`;
+  if (!equipment_id || !requester_name || !requester_email) {
+    return res.status(400).json({
+      message: "Missing required request details"
+    });
+  }
 
   db.query(
-    sql,
-    [equipment_id, requester_name, requester_email, delivery_address],
-    (err, result) => {
+    "SELECT status FROM equipment WHERE id = ?",
+    [equipment_id],
+    (err, equipment) => {
       if (err) {
-        return res.status(500).json({ message: "Database error" });
+        return res.status(500).json({
+          message: "Database error"
+        });
       }
 
-      res.status(201).json({
-        message: "Request submitted successfully",
-        requestId: result.insertId
-      });
+      if (!equipment.length) {
+        return res.status(404).json({
+          message: "Equipment not found"
+        });
+      }
+
+      if (equipment[0].status !== "Available") {
+        return res.status(409).json({
+          message: "This equipment is currently unavailable"
+        });
+      }
+
+      const sql = `
+        INSERT INTO requests
+        (equipment_id, requester_name, requester_email, status, delivery_address)
+        VALUES (?, ?, ?, 'Pending', ?)
+      `;
+
+      db.query(
+        sql,
+        [equipment_id, requester_name, requester_email, delivery_address],
+        (insertErr, result) => {
+          if (insertErr) {
+            return res.status(500).json({
+              message: "Database error"
+            });
+          }
+
+          res.status(201).json({
+            message: "Request submitted successfully",
+            requestId: result.insertId
+          });
+        }
+      );
     }
   );
 });

@@ -867,6 +867,19 @@ function Header({
 }) {
   const [open, setOpen] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
+  const displayName =
+  user?.name?.trim() ||
+  user?.email?.split("@")[0]?.trim() ||
+  "User"
+
+const initials = displayName
+  .split(/\s+/)
+  .filter(Boolean)
+  .map((part: string) => part[0])
+  .join("")
+  .slice(0, 2)
+  .toUpperCase()
+
   return (
     <header className="app-header">
       <Logo />
@@ -973,7 +986,7 @@ const [equipmentError, setEquipmentError] = useState("")
       setLoading(true)
       setEquipmentError("")
 
-      const response = await fetch("https://medrelief-production.up.railway.app/equipment")
+      const response = await fetch("https://medrelief-production.up.railway.app/equipment/available")
 
       if (!response.ok) {
         throw new Error("Failed to fetch equipment")
