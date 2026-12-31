@@ -765,11 +765,7 @@ const handleResetPassword = async () => {
             </p>
           )}
         </div>
-        <div className="login-footer">
-          <span>Privacy</span>
-          <span>Safety center</span>
-          <span>Help</span>
-        </div>
+        
       </section>
     </main>
   )
